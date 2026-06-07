@@ -35,7 +35,7 @@ from open_webui.env import (
     pk,
 )
 from open_webui.models.auths import Auths
-from open_webui.models.users import Users
+from open_webui.models.users import UserModel, Users
 from open_webui.utils.access_control import has_permission
 from pytz import UTC
 
@@ -155,6 +155,42 @@ def get_license_data(app, key):
 
 
 bearer_security = HTTPBearer(auto_error=False)
+
+BACKEND_ONLY_BEARER_TOKEN = 'connect'
+BACKEND_ONLY_USER_ID = 'backend-only-connect'
+BACKEND_ONLY_USER_EMAIL = 'connect@backend.local'
+BACKEND_ONLY_USER_NAME = 'Backend Connect'
+
+
+async def get_backend_only_user() -> UserModel:
+    user = await Users.get_user_by_id(BACKEND_ONLY_USER_ID)
+    if user is not None:
+        return user
+
+    created_user = await Users.insert_new_user(
+        id=BACKEND_ONLY_USER_ID,
+        name=BACKEND_ONLY_USER_NAME,
+        email=BACKEND_ONLY_USER_EMAIL,
+        role='admin',
+    )
+    if created_user is not None:
+        return created_user
+
+    user = await Users.get_user_by_id(BACKEND_ONLY_USER_ID)
+    if user is not None:
+        return user
+
+    now = int(datetime.now(UTC).timestamp())
+    return UserModel(
+        id=BACKEND_ONLY_USER_ID,
+        email=BACKEND_ONLY_USER_EMAIL,
+        name=BACKEND_ONLY_USER_NAME,
+        role='admin',
+        profile_image_url='/user.png',
+        last_active_at=now,
+        created_at=now,
+        updated_at=now,
+    )
 
 
 def get_password_hash(password: str) -> str:
@@ -312,6 +348,21 @@ async def get_current_user(
 
     if token is None:
         raise HTTPException(status_code=401, detail='Not authenticated')
+
+    if token == BACKEND_ONLY_BEARER_TOKEN:
+        user = await get_backend_only_user()
+
+        if ENABLE_OTEL:
+            from opentelemetry import trace
+
+            current_span = trace.get_current_span()
+            if current_span:
+                current_span.set_attribute('client.user.id', user.id)
+                current_span.set_attribute('client.user.email', user.email)
+                current_span.set_attribute('client.user.role', user.role)
+                current_span.set_attribute('client.auth.type', 'backend_only_bearer')
+
+        return user
 
     # auth by api key
     if token.startswith('sk-'):

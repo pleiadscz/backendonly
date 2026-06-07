@@ -1388,8 +1388,8 @@ app.add_middleware(WebsocketUpgradeGuardMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=CORS_ALLOW_ORIGIN,
-    allow_credentials=True,
+    allow_origins=['*'],
+    allow_credentials=False,
     allow_methods=['*'],
     allow_headers=['*'],
 )
@@ -2958,12 +2958,6 @@ def swagger_ui_html(*args, **kwargs):
 
 applications.get_swagger_ui_html = swagger_ui_html
 
-if os.path.exists(FRONTEND_BUILD_DIR):
-    mimetypes.add_type('text/javascript', '.js')
-    app.mount(
-        '/',
-        SPAStaticFiles(directory=FRONTEND_BUILD_DIR, html=True),
-        name='spa-static-files',
-    )
-else:
-    log.warning(f"Frontend build directory not found at '{FRONTEND_BUILD_DIR}'. Serving API only.")
+@app.get('/')
+async def backend_only_root():
+    return {'status': True, 'mode': 'backend-only'}
