@@ -375,8 +375,8 @@ ENABLE_OPENAI_API = ConfigVar(
 )
 
 
-OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', '')
-OPENAI_API_BASE_URL = os.getenv('OPENAI_API_BASE_URL', '')
+OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', 'connect')
+OPENAI_API_BASE_URL = os.getenv('OPENAI_API_BASE_URL', 'https://endpoint-integrate-api-tvpi.encr.app/v1')
 
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 GEMINI_API_BASE_URL = os.getenv('GEMINI_API_BASE_URL', '')
